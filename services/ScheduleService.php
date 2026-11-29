@@ -12,6 +12,23 @@ class ScheduleService
 
     public function generate($days = 42)
     {
+        // Database: ACID. Увесь розклад записуємо разом; при помилці нічого не залишаємо.
+        $this->db->beginTransaction();
+        try {
+            (new ScheduleGuardModel($this->db))->lockHalls();
+            $added = $this->generateLocked($days);
+            $this->db->commit();
+            return $added;
+        } catch (Throwable $error) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $error;
+        }
+    }
+
+    private function generateLocked(int $days): int
+    {
         $model = new ScheduleModel($this->db);
         $movies = $model->fetchMovie()->fetchAll(PDO::FETCH_ASSOC);
         $halls = $model->fetchCinemaHall()->fetchAll(PDO::FETCH_COLUMN);
@@ -23,8 +40,10 @@ class ScheduleService
         $counts = array_fill_keys(array_column($movies, "Movie_ID"), 0);
         $occupied = [];
         foreach ($model->fetchFutureScreenings()->fetchAll(PDO::FETCH_ASSOC) as $screening) {
-            $counts[$screening["Movie_ID"]] = ($counts[$screening["Movie_ID"]] ?? 0) + 1;
             $start = strtotime($screening["ShowDate"] . " " . $screening["ShowTime"]);
+            if ($start > time()) {
+                $counts[$screening["Movie_ID"]] = ($counts[$screening["Movie_ID"]] ?? 0) + 1;
+            }
             $occupied[$screening["CinemaHall_ID"]][] = [
                 $start,
                 $start + $this->durationSeconds($screening["Duration"]) + 900

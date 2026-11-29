@@ -117,6 +117,15 @@ class AdminController
                     if ($key === "movies" && minutes($_POST["Duration"]) < 1) {
                         throw new RuntimeException("A film duration must be greater than zero.");
                     }
+                    // Database: ACID. Блокування діє до COMMIT або ROLLBACK.
+                    $db->beginTransaction();
+                    $guard = new ScheduleGuardModel($db);
+                    if ($key === "movies" || $key === "screenings") {
+                        $guard->lockHalls();
+                    }
+                    if ($key === "screenings") {
+                        $guard->assertAvailable($_POST, (int) $id);
+                    }
                     // Перевіряємо, чи нова тривалість фільму не накладає один сеанс на інший.
                     if ($key === "movies" && $id) {
                         $conflict = $model
@@ -144,7 +153,6 @@ class AdminController
                             }
                         }
                     }
-                    $db->beginTransaction();
                     if ($id) {
                         $model->updateRecords(array_merge($values, [$id]), $table, $cols, $pk);
                     } else {
@@ -188,6 +196,9 @@ class AdminController
                 if (!$b) {
                     throw new RuntimeException("Booking not found.");
                 }
+                // Database: спочатку зберігаємо історію, потім звільняємо місця.
+                // Без міграції не видаляємо квитки, щоб не втратити їхні дані.
+                (new TicketHistoryModel($db))->capture($id);
                 $model->deleteTicket([$id]);
                 $model->cancelBooking([$id]);
                 $model->cancelInvoice([$b["Invoice_ID"]]);

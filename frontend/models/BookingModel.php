@@ -17,11 +17,11 @@ class BookingModel extends BaseModel
     }
 
     // Читаємо записи у базі через підготовлений запит.
-    public function fetchTicketPrice(array $parameters = []): PDOStatement
+    public function fetchTicketPrice(array $parameters = [], bool $lock = false): PDOStatement
     {
         return $this->query(
             "SELECT * FROM TicketPrice WHERE (ValidFrom IS NULL OR ValidFrom<=?) AND (ValidTo IS NULL OR " .
-                "ValidTo>=?) ORDER BY Price_ID",
+                "ValidTo>=?) ORDER BY Price_ID" . ($lock ? " FOR UPDATE" : ""),
             $parameters
         );
     }

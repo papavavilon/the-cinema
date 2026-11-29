@@ -22,6 +22,8 @@ class CheckoutAction
         ) {
             throw new RuntimeException("This booking has already been completed or expired.");
         }
+        // Database: ACID — бронювання, рахунок і квитки записуються як одна операція.
+        // Якщо запис не вдасться, обробник у index.php виконає ROLLBACK.
         $db->beginTransaction();
         $order = selection($_SESSION["selection"], true);
         $s = $order["screening"];
@@ -64,6 +66,9 @@ class CheckoutAction
                 ]);
             }
         }
+        // Database: знімок покупки зберігається в тій самій транзакції.
+        $history = new TicketHistoryModel($db);
+        $history->capture((int) $bid, true);
         outbox(
             $email,
             "thecinema · Booking #" . $bid,

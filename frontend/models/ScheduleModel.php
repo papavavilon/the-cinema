@@ -30,7 +30,8 @@ class ScheduleModel extends BaseModel
         return $this->query(
             "SELECT s.Movie_ID, s.CinemaHall_ID, s.ShowDate, s.ShowTime, m.Duration " .
                 "FROM Screening s JOIN Movie m ON m.Movie_ID=s.Movie_ID " .
-                "WHERE TIMESTAMP(s.ShowDate,s.ShowTime)>NOW() ORDER BY s.ShowDate,s.ShowTime",
+                "WHERE DATE_ADD(TIMESTAMP(s.ShowDate,s.ShowTime), " .
+                "INTERVAL (TIME_TO_SEC(m.Duration)+900) SECOND)>NOW() ORDER BY s.ShowDate,s.ShowTime",
             $parameters
         );
     }

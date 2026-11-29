@@ -17,7 +17,7 @@ function selection($data, $lock = false)
     $tickets = [];
     $total = 0;
     $count = 0;
-    foreach ($model->fetchTicketPrice([$s["ShowDate"], $s["ShowDate"]])->fetchAll() as $p) {
+    foreach ($model->fetchTicketPrice([$s["ShowDate"], $s["ShowDate"]], $lock)->fetchAll() as $p) {
         $n = filter_var($types[$p["Price_ID"]] ?? 0, FILTER_VALIDATE_INT);
         if ($n === false || $n < 0 || $n > 5) {
             throw new RuntimeException("Invalid ticket quantity.");

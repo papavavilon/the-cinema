@@ -16,6 +16,14 @@ class InvoiceModel extends BaseModel
     // Читаємо записи у базі через підготовлений запит.
     public function fetchTicket(array $parameters = []): PDOStatement
     {
+        // Database: рахунок показує збережені деталі навіть після скасування бронювання.
+        $history = new TicketHistoryModel($this->db);
+        if ($history->available()) {
+            $statement = $history->tickets((int) $parameters[0]);
+            if ($statement->rowCount() > 0) {
+                return $statement;
+            }
+        }
         return $this->query(
             "SELECT t.*,s.ShowDate,s.ShowTime,st.`Row`,st.SeatNumber,h.Name AS Hall,p.Type FROM Ticket t JOIN " .
                 "Screening s ON s.Screening_ID=t.Screening_ID JOIN Seat st ON st.Seat_ID=t.Seat_ID JOIN CinemaHall h " .

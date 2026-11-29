@@ -38,6 +38,8 @@ CREATE TABLE `Booking` (
   `Invoice_ID` int(11) DEFAULT NULL,
   `Coupon_ID` int(11) DEFAULT NULL,
   PRIMARY KEY (`Booking_ID`),
+  UNIQUE KEY unique_booking_invoice (`Invoice_ID`),
+  CONSTRAINT booking_owner CHECK ((User_ID IS NULL) <> (GuestUser_ID IS NULL)),
   KEY `Movie_ID` (`Movie_ID`),
   KEY `User_ID` (`User_ID`),
   KEY `GuestUser_ID` (`GuestUser_ID`),
@@ -219,10 +221,10 @@ CREATE TABLE `Payment` (
 -- Дата, час і зал кожного сеансу.
 CREATE TABLE `Screening` (
   `Screening_ID` int(11) NOT NULL AUTO_INCREMENT,
-  `ShowDate` date DEFAULT NULL,
-  `ShowTime` time DEFAULT NULL,
-  `CinemaHall_ID` int(11) DEFAULT NULL,
-  `Movie_ID` int(11) DEFAULT NULL,
+  `ShowDate` date NOT NULL,
+  `ShowTime` time NOT NULL,
+  `CinemaHall_ID` int(11) NOT NULL,
+  `Movie_ID` int(11) NOT NULL,
   PRIMARY KEY (`Screening_ID`),
   KEY `CinemaHall_ID` (`CinemaHall_ID`),
   KEY `Movie_ID` (`Movie_ID`),
@@ -233,10 +235,11 @@ CREATE TABLE `Screening` (
 -- Місця та ряди кожного залу.
 CREATE TABLE `Seat` (
   `Seat_ID` int(11) NOT NULL AUTO_INCREMENT,
-  `SeatNumber` int(11) DEFAULT NULL,
-  `Row` int(11) DEFAULT NULL,
-  `CinemaHall_ID` int(11) DEFAULT NULL,
+  `SeatNumber` int(11) NOT NULL,
+  `Row` int(11) NOT NULL,
+  `CinemaHall_ID` int(11) NOT NULL,
   PRIMARY KEY (`Seat_ID`),
+  UNIQUE KEY unique_hall_seat (`CinemaHall_ID`,`Row`,`SeatNumber`),
   KEY `CinemaHall_ID` (`CinemaHall_ID`),
   CONSTRAINT `seat_ibfk_1` FOREIGN KEY (`CinemaHall_ID`) REFERENCES `CinemaHall` (`CinemaHall_ID`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
@@ -244,10 +247,10 @@ CREATE TABLE `Seat` (
 -- Квитки. Одне місце на один сеанс може бути продано лише один раз.
 CREATE TABLE `Ticket` (
   `Ticket_ID` int(11) NOT NULL AUTO_INCREMENT,
-  `Screening_ID` int(11) DEFAULT NULL,
-  `Seat_ID` int(11) DEFAULT NULL,
-  `Price_ID` int(11) DEFAULT NULL,
-  `Booking_ID` int(11) DEFAULT NULL,
+  `Screening_ID` int(11) NOT NULL,
+  `Seat_ID` int(11) NOT NULL,
+  `Price_ID` int(11) NOT NULL,
+  `Booking_ID` int(11) NOT NULL,
   PRIMARY KEY (`Ticket_ID`),
   UNIQUE KEY `unique_screening_seat` (`Screening_ID`,`Seat_ID`),
   KEY `Screening_ID` (`Screening_ID`),
@@ -259,6 +262,21 @@ CREATE TABLE `Ticket` (
   CONSTRAINT `ticket_ibfk_3` FOREIGN KEY (`Seat_ID`) REFERENCES `Seat` (`Seat_ID`),
   CONSTRAINT `ticket_ibfk_4` FOREIGN KEY (`Price_ID`) REFERENCES `TicketPrice` (`Price_ID`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- Database: історія квитків. Ціна до знижки; NULL означає, що стару ціну не було збережено.
+CREATE TABLE TicketHistory (
+  Ticket_ID int(11) NOT NULL PRIMARY KEY,
+  Booking_ID int(11) NOT NULL,
+  ShowDate date NOT NULL,
+  ShowTime time NOT NULL,
+  `Row` int(11) NOT NULL,
+  SeatNumber int(11) NOT NULL,
+  Hall varchar(255) NOT NULL,
+  Type varchar(255) NOT NULL,
+  MovieTitle varchar(255) NOT NULL,
+  UnitPrice decimal(10,2) DEFAULT NULL,
+  CONSTRAINT history_booking_fk FOREIGN KEY (Booking_ID) REFERENCES Booking (Booking_ID)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- Ціни квитків і періоди їхньої дії.
 CREATE TABLE `TicketPrice` (
@@ -292,24 +310,28 @@ CREATE TABLE `Version` (
 
 SET FOREIGN_KEY_CHECKS=1;
 
--- View: Бронювання разом із назвою фільму та ім’ям відвідувача.
+-- Вимога викладача: views. Бронювання разом із назвою фільму та ім’ям відвідувача.
 CREATE SQL SECURITY INVOKER VIEW `detailedbookings` AS
 select `b`.`Booking_ID` AS `Booking_ID`,`m`.`Title` AS `MovieTitle`,coalesce(`u`.`Name`,concat(`g`.`Firstname`,' ',`g`.`Lastname`))
 AS `CustomerName`,`b`.`BookingDate` AS `BookingDate`,`b`.`NumberOfTickets` AS `NumberOfTickets`,`b`.`TotalPrice` AS `TotalPrice`,`b`.`PaymentStatus`
 AS `PaymentStatus` from (((`Booking` `b` left join `Movie` `m` on(`b`.`Movie_ID` = `m`.`Movie_ID`)) left join `User` `u`
 on(`b`.`User_ID` = `u`.`User_ID`)) left join `GuestUser` `g` on(`b`.`GuestUser_ID` = `g`.`GuestUser_ID`));
 
--- View: Фільми разом із жанром, форматом та зображеннями.
+-- Вимога викладача: views. Фільми разом із жанром, форматом та зображеннями.
 CREATE SQL SECURITY INVOKER VIEW `moviedetails` AS
-select `m`.`Movie_ID` AS `Movie_ID`,`m`.`Title` AS `Title`,`m`.`Director` AS `Director`,`m`.`Language` AS `Language`,`m`.`Year`
-AS `Year`,`m`.`Duration` AS `Duration`,`m`.`Rating` AS `Rating`,`m`.`Description` AS `Description`,`m`.`TrailerLink` AS `TrailerLink`,`m`.`AgeLimit`
-AS `AgeLimit`,max(case when `Media`.`IsFeatured` = 1 then `Media`.`FileName` end) AS `ImageFileName`,group_concat(case when
-`Media`.`IsFeatured` = 0 then `Media`.`FileName` end separator ',') AS `GalleryImages`,`g`.`Genre_ID` AS `Genre_ID`,`g`.`Name`
-AS `GenreName`,`v`.`Version_ID` AS `Version_ID`,`v`.`Format` AS `VersionFormat` from (((`Movie` `m` left join `Media` on(`m`.`Movie_ID`
-= `Media`.`Movie_ID`)) left join `Genre` `g` on(`m`.`Genre_ID` = `g`.`Genre_ID`)) left join `Version` `v` on(`m`.`Version_ID`
-= `v`.`Version_ID`)) group by `m`.`Movie_ID`;
+SELECT m.*, g.Name AS GenreName, v.Format AS VersionFormat,
+  media.ImageFileName, media.GalleryImages
+FROM Movie m
+LEFT JOIN Genre g ON g.Genre_ID=m.Genre_ID
+LEFT JOIN Version v ON v.Version_ID=m.Version_ID
+LEFT JOIN (
+  SELECT Movie_ID,
+    MAX(CASE WHEN IsFeatured=1 THEN FileName END) AS ImageFileName,
+    GROUP_CONCAT(CASE WHEN IsFeatured=0 THEN FileName END ORDER BY Media_ID) AS GalleryImages
+  FROM Media GROUP BY Movie_ID
+) media ON media.Movie_ID=m.Movie_ID;
 
--- Trigger: перевіряємо накладання сеансів і враховуємо 15 хвилин перерви.
+-- Вимога викладача: triggers. перевіряємо накладання сеансів і враховуємо 15 хвилин перерви.
 DELIMITER ;;
 CREATE TRIGGER `check_screening_overlap` BEFORE INSERT ON `Screening` FOR EACH ROW BEGIN
     DECLARE movie_duration_seconds INT;
@@ -330,7 +352,7 @@ CREATE TRIGGER `check_screening_overlap` BEFORE INSERT ON `Screening` FOR EACH R
 END;;
 DELIMITER ;
 
--- Trigger: перевіряємо накладання сеансів і враховуємо 15 хвилин перерви.
+-- Вимога викладача: triggers. перевіряємо накладання сеансів і враховуємо 15 хвилин перерви.
 DELIMITER ;;
 CREATE TRIGGER `check_screening_overlap_update` BEFORE UPDATE ON `Screening` FOR EACH ROW BEGIN
     DECLARE movie_duration_seconds INT;
