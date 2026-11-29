@@ -12,4 +12,3 @@ CREATE TABLE TicketHistory (
   UnitPrice decimal(10,2) DEFAULT NULL,
   CONSTRAINT history_booking_fk FOREIGN KEY (Booking_ID) REFERENCES Booking (Booking_ID)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
