@@ -1,6 +1,7 @@
 <?php
 
-// Додаємо кожному фільму щонайменше три майбутні сеанси без накладок у залах.
+// Навчальний приклад: цикли й масиви створюють розклад для 65% фільмів.
+// Кожному вибраному фільму додаємо до трьох майбутніх сеансів без накладок.
 class ScheduleService
 {
     private PDO $db;
@@ -10,7 +11,7 @@ class ScheduleService
         $this->db = $db;
     }
 
-    public function generate($days = 42)
+    public function generate($days = 14)
     {
         // Database: ACID. Увесь розклад записуємо разом; при помилці нічого не залишаємо.
         $this->db->beginTransaction();
@@ -50,10 +51,15 @@ class ScheduleService
             ];
         }
 
+        // Навчальний приклад: округляємо кількість вгору, щоб охопити щонайменше 65%.
+        // Зберігаємо всі зайняті години, а нові сеанси додаємо вибраним фільмам.
+        $movies = array_slice($movies, 0, (int) ceil(count($movies) * 0.65));
+        $selectedCounts = array_intersect_key($counts, array_flip(array_column($movies, "Movie_ID")));
+
         // Спершу заповнюємо фільми, яким бракує сеансів.
         $added = 0;
         $today = new DateTimeImmutable("today");
-        for ($day = 0; $day < $days && min($counts) < 3; $day++) {
+        for ($day = 0; $day < $days && min($selectedCounts) < 3; $day++) {
             $date = $today->modify("+{$day} days")->format("Y-m-d");
             foreach (["10:00:00", "14:30:00", "19:00:00"] as $time) {
                 foreach ($halls as $hall) {
@@ -75,6 +81,7 @@ class ScheduleService
                         $model->insertScreening([$date, $time, $hall, $id]);
                         $occupied[$hall][] = [$start, $end];
                         $counts[$id]++;
+                        $selectedCounts[$id]++;
                         $added++;
                         break;
                     }

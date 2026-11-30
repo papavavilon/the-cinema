@@ -1,14 +1,10 @@
 <?php
 
+// Навчальний приклад: цей контролер успадковує підключення з BaseController.
+
 // Перевіряємо права працівника та обробляємо зміни в адмінпанелі.
-class AdminController
+class AdminController extends BaseController
 {
-    private PDO $db;
-    // Отримуємо підключення до бази для цього контролера.
-    public function __construct(PDO $db)
-    {
-        $this->db = $db;
-    }
 
     // Перевіряємо запит, готуємо дані та обираємо наступну сторінку.
     public function handle(string $path): void
@@ -208,7 +204,7 @@ class AdminController
             }
             if ($path === "admin/dashboard" && isset($_POST["refresh_schedule"])) {
                 // Додаємо майбутні сеанси з перервою між показами.
-                (new ScheduleService($db))->generate(42);
+                (new ScheduleService($db))->generate(14);
                 flash("Schedule extended for the next 42 days.");
                 go("admin/dashboard");
             }

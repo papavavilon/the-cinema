@@ -10,8 +10,8 @@
 <div class="panel">
     <h2>Keep the screen alive.</h2>
     <p>
-        Add a fresh 42-day demo schedule. Existing screenings and bookings stay in place. Each film has a
-        15-minute turnaround buffer.
+        Add up to three upcoming screenings for 65% of films over the next 14 days.
+        Screenings include a 15-minute turnaround buffer.
     </p>
 
     <form method="post">

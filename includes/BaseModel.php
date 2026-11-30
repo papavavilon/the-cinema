@@ -2,7 +2,9 @@
 
 // Вимога викладача: separation of concerns — SQL відокремлено від HTML та обробки форм.
 // Database: параметризовані запити. Передаємо значення окремо, щоб введений текст не став SQL-кодом.
-class BaseModel
+// Навчальний приклад: абстрактна модель містить спільний спосіб виконання SQL-запитів.
+// Конкретні моделі успадковують його, щоб не повторювати prepare та execute.
+abstract class BaseModel
 {
     protected PDO $db;
     public function __construct(PDO $connection)

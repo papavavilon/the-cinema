@@ -1,14 +1,10 @@
 <?php
 
+// Навчальний приклад: цей контролер успадковує підключення з BaseController.
+
 // Обробляємо форму відновлення пароля.
-class ForgotPasswordAction
+class ForgotPasswordAction extends BaseController
 {
-    private PDO $db;
-    // Отримуємо підключення до бази для цього контролера.
-    public function __construct(PDO $db)
-    {
-        $this->db = $db;
-    }
 
     // Перевіряємо запит, готуємо дані та обираємо наступну сторінку.
     public function handle(string $path): void
