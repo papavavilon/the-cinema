@@ -181,4 +181,14 @@ class AdminModel extends BaseModel
     {
         return $this->query("SELECT COUNT(*) FROM " . $t, $parameters);
     }
+    // Навчальний приклад: читаємо замінені файли та перевіряємо інші посилання на них.
+    public function fetchMedia(array $parameters): PDOStatement
+    {
+        return $this->query("SELECT FileName FROM Media WHERE Movie_ID=? AND IsFeatured=?", $parameters);
+    }
+
+    public function countMediaFile(array $parameters): PDOStatement
+    {
+        return $this->query("SELECT COUNT(*) FROM Media WHERE FileName=?", $parameters);
+    }
 }

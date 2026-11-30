@@ -40,11 +40,13 @@ class ScheduleService
         // Рахуємо наявні майбутні сеанси та зайнятий час кожного залу.
         $counts = array_fill_keys(array_column($movies, "Movie_ID"), 0);
         $occupied = [];
+        $movieTimes = [];
         foreach ($model->fetchFutureScreenings()->fetchAll(PDO::FETCH_ASSOC) as $screening) {
             $start = strtotime($screening["ShowDate"] . " " . $screening["ShowTime"]);
             if ($start > time()) {
                 $counts[$screening["Movie_ID"]] = ($counts[$screening["Movie_ID"]] ?? 0) + 1;
             }
+            $movieTimes[$screening["Movie_ID"]][$start] = true;
             $occupied[$screening["CinemaHall_ID"]][] = [
                 $start,
                 $start + $this->durationSeconds($screening["Duration"]) + 900
@@ -70,7 +72,7 @@ class ScheduleService
 
                     foreach ($movies as $movie) {
                         $id = $movie["Movie_ID"];
-                        if ($counts[$id] >= 3) {
+                        if ($counts[$id] >= 3 || isset($movieTimes[$id][$start])) {
                             continue;
                         }
                         $end = $start + $this->durationSeconds($movie["Duration"]) + 900;
@@ -80,6 +82,7 @@ class ScheduleService
 
                         $model->insertScreening([$date, $time, $hall, $id]);
                         $occupied[$hall][] = [$start, $end];
+                        $movieTimes[$id][$start] = true;
                         $counts[$id]++;
                         $selectedCounts[$id]++;
                         $added++;

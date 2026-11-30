@@ -8,9 +8,10 @@ function outbox($email, $subject, $body)
     $model->insertMailOutbox([$email, $subject, $body]);
     if (!$db->inTransaction()) {
         try {
-            (new MailService())->send($email, $subject, $body);
+            return (new MailService())->send($email, $subject, $body);
         } catch (Throwable $error) {
             error_log("Email delivery failed: " . $error->getMessage());
         }
     }
+    return false;
 }
