@@ -11,10 +11,12 @@ function upload_image(string $field, string $folder): ?string
         return null;
     }
     if (
+        !is_array($file) ||
         !is_string($file["tmp_name"] ?? null) ||
         ($file["error"] ?? null) !== UPLOAD_ERR_OK ||
         !is_uploaded_file($file["tmp_name"]) ||
-        filesize($file["tmp_name"]) > 8 * 1024 * 1024
+        ($bytes = filesize($file["tmp_name"])) === false ||
+        $bytes > 8 * 1024 * 1024
     ) {
         throw new RuntimeException("Upload a JPG, PNG or WebP image smaller than 8 MB.");
     }

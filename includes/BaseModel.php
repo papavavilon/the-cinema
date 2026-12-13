@@ -7,6 +7,7 @@
 abstract class BaseModel
 {
     protected PDO $db;
+    private static array $availableViews = [];
     public function __construct(PDO $connection)
     {
         $this->db = $connection;
@@ -16,5 +17,18 @@ abstract class BaseModel
         $statement = $this->db->prepare($sql);
         $statement->execute($parameters);
         return $statement;
+    }
+
+    // Локальна БД має views; на хостингу без них сайт читає ті самі таблиці напряму.
+    protected function hasView(string $name): bool
+    {
+        if (!array_key_exists($name, self::$availableViews)) {
+            self::$availableViews[$name] = (bool) $this->query(
+                "SELECT COUNT(*) FROM information_schema.TABLES " .
+                    "WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? AND TABLE_TYPE='VIEW'",
+                [$name]
+            )->fetchColumn();
+        }
+        return self::$availableViews[$name];
     }
 }

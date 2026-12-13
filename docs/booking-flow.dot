@@ -1,0 +1,19 @@
+digraph BookingFlow {
+  graph [rankdir=LR, bgcolor="white", nodesep=0.28, ranksep=0.5];
+  node [shape=box, style="rounded,filled", fillcolor="#f0f5f8", color="#708a9c", fontname="Helvetica", fontsize=12];
+  edge [color="#536b7d", fontname="Helvetica", fontsize=10];
+  movie [label="Film and showtime"];
+  seats [label="Choose seats and tickets"];
+  validate [label="Validate selection"];
+  overview [label="Review total"];
+  checkout [label="Lock and recheck seats"];
+  write [label="Save invoice, booking, tickets"];
+  done [label="Commit and show invoice"];
+  retry [label="Error / choose again", fillcolor="#fff0ee"];
+  movie -> seats -> validate;
+  validate -> overview [label="valid"];
+  validate -> retry [label="invalid"];
+  overview -> checkout -> write -> done;
+  checkout -> retry [label="unavailable / rollback"];
+  write -> retry [label="failure / rollback"];
+}

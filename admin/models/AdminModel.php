@@ -170,8 +170,15 @@ class AdminModel extends BaseModel
     // Читаємо записи у базі через підготовлений запит.
     public function fetchBooking(array $parameters = []): PDOStatement
     {
+        if ($this->hasView("detailedbookings")) {
+            return $this->query(
+                "SELECT b.*,d.MovieTitle AS Title,d.CustomerName FROM Booking b " .
+                    "JOIN detailedbookings d ON d.Booking_ID=b.Booking_ID ORDER BY b.Booking_ID DESC",
+                $parameters
+            );
+        }
         return $this->query(
-            "SELECT b.*,m.Title FROM Booking b JOIN Movie m ON m.Movie_ID=b.Movie_ID ORDER BY Booking_ID DESC",
+            "SELECT b.*,m.Title FROM Booking b JOIN Movie m ON m.Movie_ID=b.Movie_ID ORDER BY b.Booking_ID DESC",
             $parameters
         );
     }

@@ -8,6 +8,7 @@
 # Резервні копії, дампи даних і локальні журнали
 *.sql
 !database/schema.sql
+!database/install.sql
 !database/migrations/*.sql
 !database/demo-data.sql
 !database/exam-queries.sql

@@ -68,6 +68,27 @@ try {
     $result = imagecreatefrompng($target);
     check((imagecolorat($result, 0, 0) >> 24) === 127, 'Alpha channel');
     imagedestroy($result);
+    // Міняємо лише заголовок PNG: великий стиснутий файл відхиляється до відкриття у GD.
+    $original = file_get_contents($source);
+    $ihdr = pack('NN', 3000, 3000) . substr($original, 24, 5);
+    file_put_contents(
+        $source,
+        substr($original, 0, 16) . $ihdr . pack('H*', hash('crc32b', 'IHDR' . $ihdr)) . substr($original, 33)
+    );
+    $oldLimit = ini_get('memory_limit');
+    ini_set('memory_limit', '64M');
+    try {
+        if (ini_get('memory_limit') === '64M') {
+            try {
+                new ImageResizer($source);
+                throw new LogicException('Expected memory-limit rejection');
+            } catch (RuntimeException $error) {
+                check(str_contains($error->getMessage(), 'too large for the server'), 'Memory budget rejects large image');
+            }
+        }
+    } finally {
+        ini_set('memory_limit', $oldLimit);
+    }
     file_put_contents($source, '<?php echo "not an image";');
     try {
         new ImageResizer($source);

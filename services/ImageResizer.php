@@ -12,8 +12,25 @@ class ImageResizer
     public function __construct(string $source)
     {
         $info = @getimagesize($source);
-        if (!$info || $info[0] * $info[1] > 12000000) {
-            throw new RuntimeException("Choose an image with no more than 12 million pixels.");
+        if (
+            !$info ||
+            $info[0] < 1 || $info[1] < 1 ||
+            $info[0] > 10000 || $info[1] > 10000 ||
+            $info[0] * $info[1] > 12000000
+        ) {
+            throw new RuntimeException("Choose an image up to 10000 pixels per side and 12 million pixels total.");
+        }
+        // Стиснутий файл може вимагати значно більше пам'яті після відкриття у GD.
+        // Резервуємо місце для оригіналу, нової картинки та роботи PHP.
+        $limit = trim((string) ini_get("memory_limit"));
+        if ($limit !== "-1" && $limit !== "") {
+            $unit = strtolower(substr($limit, -1));
+            $multiplier = ["k" => 1024, "m" => 1048576, "g" => 1073741824][$unit] ?? 1;
+            $available = (int) $limit * $multiplier - memory_get_usage(true);
+            $required = $info[0] * $info[1] * 12 + 32 * 1048576;
+            if ($available < $required) {
+                throw new RuntimeException("This image is too large for the server to process. Choose a smaller image.");
+            }
         }
         $this->mime = $info["mime"];
         $readers = [

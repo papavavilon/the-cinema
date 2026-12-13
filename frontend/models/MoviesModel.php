@@ -6,7 +6,7 @@ class MoviesModel extends BaseModel
     // Шукаємо фільми за назвою, колекцією та датою сеансу.
     public function search(string $term, string $collection, string $date): array
     {
-        $sql = MovieModel::selectSql() . " WHERE 1=1";
+        $sql = MovieModel::selectSql($this->hasView("moviedetails")) . " WHERE 1=1";
         $parameters = [];
         if ($term !== "") {
             $sql .= " AND m.Title LIKE ?";

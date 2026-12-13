@@ -53,6 +53,9 @@ check($db->query('SELECT COUNT(*) FROM News')->fetchColumn() === $before, 'rollb
 $db->exec("SET SESSION sql_mode='STRICT_TRANS_TABLES,ONLY_FULL_GROUP_BY'");
 check(count($db->query('SELECT * FROM moviedetails')->fetchAll()) === (int) $db->query('SELECT COUNT(*) FROM Movie')->fetchColumn(),
     'movie view supports strict grouping');
+check((new MovieModel($db))->findMovie([1])->fetch() !== false, 'film page reads movie view');
+check(count((new MoviesModel($db))->search('', '', '')) > 0, 'film catalogue reads movie view');
+check(count((new AdminModel($db))->fetchBooking()->fetchAll()) > 0, 'staff bookings read booking view');
 
 // Лише в тестовій копії звільняємо майбутній розклад без проданих квитків.
 $db->exec('DELETE s FROM Screening s LEFT JOIN Ticket t ON t.Screening_ID=s.Screening_ID '
@@ -64,6 +67,12 @@ $count = $db->query('SELECT COUNT(*) FROM (SELECT Movie_ID FROM Screening WHERE 
     . 'GROUP BY Movie_ID HAVING COUNT(DISTINCT ShowDate,ShowTime)>=3) coverage')->fetchColumn();
 check($count >= $target, '65 percent of movies have three different showtimes');
 check($added > 0 && $service->generate(14) === 0, 'repeat generation does not duplicate screenings');
+$pair = $db->query('SELECT a.ShowDate,a.ShowTime,b.Screening_ID FROM Screening a '
+    . 'JOIN Screening b ON b.CinemaHall_ID=a.CinemaHall_ID AND b.Screening_ID<>a.Screening_ID '
+    . 'WHERE TIMESTAMP(a.ShowDate,a.ShowTime)>NOW() LIMIT 1')->fetch();
+check($pair !== false, 'two screenings exist in a hall for UPDATE trigger test');
+rejected($db, "UPDATE Screening SET ShowDate='" . $pair['ShowDate'] . "',ShowTime='" . $pair['ShowTime']
+    . "' WHERE Screening_ID=" . (int) $pair['Screening_ID'], 'update trigger rejects overlap');
 $conflicts = $db->query('SELECT COUNT(*) FROM Screening a JOIN Movie m ON m.Movie_ID=a.Movie_ID '
     . 'JOIN Screening b ON a.CinemaHall_ID=b.CinemaHall_ID AND a.Screening_ID<b.Screening_ID '
     . 'JOIN Movie n ON n.Movie_ID=b.Movie_ID WHERE TIMESTAMP(a.ShowDate,a.ShowTime)>NOW() '

@@ -7,7 +7,7 @@ class HomeModel extends BaseModel
     public function featuredMovies(array $parameters = []): PDOStatement
     {
         return $this->query(
-            MovieModel::selectSql() .
+            MovieModel::selectSql($this->hasView("moviedetails")) .
                 " JOIN LandingMovies lm ON lm.Movie_ID=m.Movie_ID ORDER BY lm.DisplayOrder,lm.LandingMovie_ID LIMIT 3",
             $parameters
         );
@@ -16,14 +16,14 @@ class HomeModel extends BaseModel
     // Читаємо записи у базі через підготовлений запит.
     public function latestMovie(array $parameters = []): PDOStatement
     {
-        return $this->query(MovieModel::selectSql() . " ORDER BY m.Year DESC LIMIT 1", $parameters);
+        return $this->query(MovieModel::selectSql($this->hasView("moviedetails")) . " ORDER BY m.Year DESC LIMIT 1", $parameters);
     }
 
     // Читаємо записи у базі через підготовлений запит.
     public function newMovies(array $parameters = []): PDOStatement
     {
         return $this->query(
-            MovieModel::selectSql() . " WHERE m.Year>=2025 ORDER BY m.Year DESC,m.Movie_ID LIMIT 8",
+            MovieModel::selectSql($this->hasView("moviedetails")) . " WHERE m.Year>=2025 ORDER BY m.Year DESC,m.Movie_ID LIMIT 8",
             $parameters
         );
     }
@@ -32,7 +32,7 @@ class HomeModel extends BaseModel
     public function classicMovies(array $parameters = []): PDOStatement
     {
         return $this->query(
-            MovieModel::selectSql() .
+            MovieModel::selectSql($this->hasView("moviedetails")) .
                 " WHERE m.Year<2025 ORDER BY FIELD(m.Movie_ID,1,8,23) DESC,m.Rating DESC LIMIT 4",
             $parameters
         );
